@@ -19,6 +19,7 @@ private let actions = [
     "Waiting", "Working", "Review", "Look around", "Run up", "Run down",
     "Run up right", "Run up left", "Run down right", "Run down left"
 ]
+private let petScales: [CGFloat] = [0.42, 0.6]
 
 private final class PetView: NSView {
     var image: CGImage?
@@ -63,12 +64,13 @@ private final class PetView: NSView {
 }
 
 private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private let view = PetView(frame: NSRect(x: 0, y: 0, width: 192, height: 208))
+    private let view = PetView(frame: NSRect(x: 0, y: 0, width: 192 * petScales[1], height: 208 * petScales[1]))
     private var panel: NSPanel!
     private var status: NSStatusItem!
     private var characters: [Character] = []
     private var sheet: CGImage?
     private var selected = 0
+    private var selectedSize = 1
     private var row = 0
     private var frame = 0
     private var directionBuffer = DirectionBuffer()
@@ -85,7 +87,7 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = view
         if let screen = NSScreen.main {
-            panel.setFrameOrigin(NSPoint(x: screen.visibleFrame.maxX - 220, y: screen.visibleFrame.minY + 12))
+            panel.setFrameOrigin(NSPoint(x: screen.visibleFrame.maxX - view.bounds.width - 12, y: screen.visibleFrame.minY + 12))
         }
         view.onClick = { [weak self] in self?.play(3) }
         view.onRelease = { [weak self] in
@@ -204,6 +206,18 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(NSMenuItem(title: "Animations", action: nil, keyEquivalent: ""))
         menu.items.last?.submenu = animations
+
+        let sizes = NSMenu()
+        for (index, title) in ["Mini", "Normal"].enumerated() {
+            let item = NSMenuItem(title: title, action: #selector(chooseSize(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = index
+            item.state = index == selectedSize ? .on : .off
+            sizes.addItem(item)
+        }
+        menu.addItem(NSMenuItem(title: "Size", action: nil, keyEquivalent: ""))
+        menu.items.last?.submenu = sizes
+
         var usage = rusage_info_v4()
         let result = withUnsafeMutablePointer(to: &usage) { pointer in
             pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
@@ -220,6 +234,12 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func choose(_ sender: NSMenuItem) { select(sender.tag) }
     @objc private func chooseAnimation(_ sender: NSMenuItem) { play(sender.tag) }
+    @objc private func chooseSize(_ sender: NSMenuItem) {
+        selectedSize = sender.tag
+        let scale = petScales[selectedSize]
+        panel.setContentSize(NSSize(width: 192 * scale, height: 208 * scale))
+        view.needsDisplay = true
+    }
     @objc private func exit() { NSApp.terminate(nil) }
 }
 
