@@ -23,6 +23,7 @@ private let actions = [
 private final class PetView: NSView {
     var image: CGImage?
     var onClick: (() -> Void)?
+    var onRelease: (() -> Void)?
     var onDrag: ((NSPoint, CGFloat, CGFloat) -> Void)?
     private var dragStart: NSPoint?
     private var lastDragLocation: NSPoint?
@@ -54,7 +55,7 @@ private final class PetView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        if !didDrag { onClick?() }
+        if didDrag { onRelease?() } else { onClick?() }
         dragStart = nil
         lastDragLocation = nil
         grabOffset = nil
@@ -70,6 +71,7 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var selected = 0
     private var row = 0
     private var frame = 0
+    private var directionBuffer = DirectionBuffer()
     private var timer: Timer?
     private var returnTimer: Timer?
 
@@ -86,12 +88,18 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             panel.setFrameOrigin(NSPoint(x: screen.visibleFrame.maxX - 220, y: screen.visibleFrame.minY + 12))
         }
         view.onClick = { [weak self] in self?.play(3) }
+        view.onRelease = { [weak self] in
+            self?.directionBuffer = DirectionBuffer()
+            self?.play(0)
+        }
         view.onDrag = { [weak self] origin, dx, dy in
             guard let self else { return }
             if dx == 0 && dy == 0 { return }
             let rows = self.characters.indices.contains(self.selected) ? self.characters[self.selected].rows : 9
-            let action = dragAction(dx: dx, dy: dy, rows: rows)
-            if self.row != (action >= 10 ? action + 1 : action) { self.play(action) }
+            if let action = self.directionBuffer.update(dx: dx, dy: dy, rows: rows, current: self.row >= 11 ? self.row - 1 : self.row) {
+                self.play(action)
+            }
+            if self.row != 0 { self.scheduleIdle(after: 0.45) }
             self.panel.setFrameOrigin(origin)
         }
 
@@ -133,11 +141,13 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         render()
         panel.orderFrontRegardless()
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+        let next = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.frame = (self.frame + 1) % (self.row == 9 ? 16 : 4)
             self.render()
         }
+        timer = next
+        RunLoop.main.add(next, forMode: .common)
     }
 
     private func render() {
@@ -159,13 +169,14 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         frame = 0
         render()
         returnTimer?.invalidate()
-        if row != 0 {
-            returnTimer = Timer.scheduledTimer(withTimeInterval: row == 9 ? 4.0 : 1.5, repeats: false) { [weak self] _ in
-                self?.row = 0
-                self?.frame = 0
-                self?.render()
-            }
-        }
+        if row != 0 { scheduleIdle(after: row == 9 ? 4.0 : 1.5) }
+    }
+
+    private func scheduleIdle(after delay: TimeInterval) {
+        returnTimer?.invalidate()
+        let next = Timer(timeInterval: delay, repeats: false) { [weak self] _ in self?.play(0) }
+        returnTimer = next
+        RunLoop.main.add(next, forMode: .common)
     }
 
     func menuWillOpen(_ menu: NSMenu) {
