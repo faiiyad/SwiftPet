@@ -68,7 +68,7 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var panel: NSPanel!
     private var status: NSStatusItem!
     private var characters: [Character] = []
-    private var sheet: CGImage?
+    private var sprites: SpriteFrames?
     private var selected = 0
     private var selectedSize = 1
     private var row = 0
@@ -141,11 +141,12 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func select(_ index: Int) {
         guard characters.indices.contains(index),
-              let source = CGImageSourceCreateWithURL(characters[index].url as CFURL, nil),
-              let loaded = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return }
-        sheet = loaded
+              let loaded = SpriteFrames(url: characters[index].url) else { return }
+        sprites = loaded
         selected = index
         UserDefaults.standard.set(characters[index].pet.id, forKey: "selectedPet")
+        returnTimer?.invalidate()
+        returnTimer = nil
         row = 0
         frame = 0
         render()
@@ -162,11 +163,7 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func render() {
         guard characters.indices.contains(selected) else { return }
-        guard let sheet else { return }
-        let imageRow = row == 9 ? 9 + frame / 8 : row
-        let column = row == 9 ? frame % 8 : frame
-        // CGImage cropping uses top-left coordinates, matching the pet atlas contract.
-        guard let image = sheet.cropping(to: CGRect(x: column * 192, y: imageRow * 208, width: 192, height: 208)) else { return }
+        guard let image = sprites?.frame(row: row, index: frame) else { return }
         view.image = image
         view.needsDisplay = true
     }
@@ -178,12 +175,19 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if row >= rows { row = 0 }
         frame = 0
         render()
-        returnTimer?.invalidate()
-        if row != 0 { scheduleIdle(after: row == 9 ? 4.0 : 1.5) }
+        if row == 0 {
+            returnTimer?.invalidate()
+            returnTimer = nil
+        } else {
+            scheduleIdle(after: row == 9 ? 4.0 : 1.5)
+        }
     }
 
     private func scheduleIdle(after delay: TimeInterval) {
-        returnTimer?.invalidate()
+        if let returnTimer, returnTimer.isValid {
+            returnTimer.fireDate = Date(timeIntervalSinceNow: delay)
+            return
+        }
         let next = Timer(timeInterval: delay, repeats: false) { [weak self] _ in self?.play(0) }
         returnTimer = next
         RunLoop.main.add(next, forMode: .common)
