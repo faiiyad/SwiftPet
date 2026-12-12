@@ -4,8 +4,16 @@ func makeStatusIcon() -> NSImage {
     let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
         guard let context = NSGraphicsContext.current?.cgContext else { return false }
         context.scaleBy(x: 0.9, y: 0.9)
-        context.setFillColor(NSColor.black.cgColor)
-        context.setStrokeColor(NSColor.black.cgColor)
+        drawSmiley(in: context, color: .black)
+        return true
+    }
+    image.isTemplate = true
+    return image
+}
+
+func drawSmiley(in context: CGContext, color: NSColor) {
+        context.setFillColor(color.cgColor)
+        context.setStrokeColor(color.cgColor)
         context.setLineWidth(1.25)
         context.setLineJoin(.round)
         context.move(to: CGPoint(x: 10, y: 18.3))
@@ -27,8 +35,4 @@ func makeStatusIcon() -> NSImage {
         context.move(to: CGPoint(x: 7.3, y: 8.8))
         context.addQuadCurve(to: CGPoint(x: 12.7, y: 8.8), control: CGPoint(x: 10, y: 5.9))
         context.strokePath()
-        return true
-    }
-    image.isTemplate = true
-    return image
 }
