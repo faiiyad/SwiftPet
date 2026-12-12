@@ -106,7 +106,8 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        status.button?.image = NSImage(systemSymbolName: "pawprint.fill", accessibilityDescription: "SwiftPet")
+        status.button?.image = makeStatusIcon()
+        status.button?.setAccessibilityLabel("SwiftPet")
         let menu = NSMenu()
         menu.delegate = self
         status.menu = menu
