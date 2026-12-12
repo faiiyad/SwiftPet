@@ -79,6 +79,9 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        if let savedSize = UserDefaults.standard.object(forKey: "selectedSize") as? Int,
+           petScales.indices.contains(savedSize) { selectedSize = savedSize }
+        view.setFrameSize(NSSize(width: 192 * petScales[selectedSize], height: 208 * petScales[selectedSize]))
         panel = NSPanel(contentRect: view.bounds, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -112,7 +115,10 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         status.menu = menu
         loadCharacters()
-        if !characters.isEmpty { select(0) }
+        if !characters.isEmpty {
+            let savedID = UserDefaults.standard.string(forKey: "selectedPet")
+            select(characters.firstIndex { $0.pet.id == savedID } ?? 0)
+        }
     }
 
     private func loadCharacters() {
@@ -139,6 +145,7 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
               let loaded = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return }
         sheet = loaded
         selected = index
+        UserDefaults.standard.set(characters[index].pet.id, forKey: "selectedPet")
         row = 0
         frame = 0
         render()
@@ -236,7 +243,9 @@ private final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func choose(_ sender: NSMenuItem) { select(sender.tag) }
     @objc private func chooseAnimation(_ sender: NSMenuItem) { play(sender.tag) }
     @objc private func chooseSize(_ sender: NSMenuItem) {
+        guard petScales.indices.contains(sender.tag) else { return }
         selectedSize = sender.tag
+        UserDefaults.standard.set(selectedSize, forKey: "selectedSize")
         let scale = petScales[selectedSize]
         panel.setContentSize(NSSize(width: 192 * scale, height: 208 * scale))
         view.needsDisplay = true

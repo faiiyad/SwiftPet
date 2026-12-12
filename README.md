@@ -11,7 +11,7 @@ sh build.sh
 open build/SwiftPet.app
 ```
 
-The pet sits near the lower right of the screen. Click it to wave or drag it in any direction to reposition it. The menu bar paw lets you switch downloaded characters, play every animation in a character's sheet, choose Mini (42%) or Normal (60%) size, view current resident RAM, and exit. Normal is selected at launch.
+The pet sits near the lower right of the screen. Click it to wave or drag it in any direction to reposition it. The menu bar paw lets you switch downloaded characters, play every animation in a character's sheet, choose Mini (42%) or Normal (60%) size, view current resident RAM, and exit. The selected character and size are restored at launch; Normal is the default size.
 
 The app accepts the installed 9-row sprite sheets and the newer 17-row sheets with gaze and directional runs. It does not bundle character artwork, so `~/.codex/pets` must contain at least one valid `pet.json` and `spritesheet.webp` pair. Downloaded characters are read at launch; restart SwiftPet after adding a new one.
 
